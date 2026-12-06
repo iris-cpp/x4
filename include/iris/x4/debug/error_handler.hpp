@@ -155,7 +155,7 @@ template<class RuleID, std::forward_iterator It, std::sentinel_for<It> Se, class
         has_on_trace<RuleID, It, Se, Context, Attr>::value ||
         (
             !is_rule_id_derived_from_annotated_rule<RuleID> &&
-            has_on_trace<get_context_plain_t<contexts::error_handler, Context>, It, Se, Context, Attr>::value
+            has_on_trace<get_context_t<contexts::error_handler, Context>, It, Se, Context, Attr>::value
         )
 struct [[nodiscard]] scoped_tracer<RuleID, It, Se, Context, Attr>
 {

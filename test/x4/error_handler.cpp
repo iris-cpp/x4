@@ -134,3 +134,30 @@ TEST_CASE("error_handler")
         CHECK(oss.str() == "trace");
     }
 }
+
+TEST_CASE("const error_handler")
+{
+    // The callbacks of `test_error_handler` are not const-qualified
+    using Context = x4::context<
+        x4::contexts::error_handler,
+        test_error_handler<char const*> const,
+        x4::context<x4::contexts::expectation_failure, x4::expectation_failure<char const*>>
+    >;
+    using AllAnnotated = x4::annotated_rule<annotate_success | annotate_expectation_failure | annotate_trace>;
+
+    STATIC_CHECK(!x4::has_on_success<AllAnnotated, char const*, char const*, Context, unused_type>::value);
+    STATIC_CHECK(!x4::has_on_expectation_failure<AllAnnotated, char const*, char const*, Context>::value);
+    STATIC_CHECK(!x4::has_on_trace<AllAnnotated, char const*, char const*, Context, unused_type>::value);
+
+    std::string_view const input = "foo";
+    auto first = input.begin();
+    auto const last = input.end();
+
+    std::ostringstream oss;
+    test_error_handler const error_handler{first, last, oss};
+
+    CHECK(parse(first, last, x4::with<x4::contexts::error_handler>(error_handler)[eps_success_rule], unused).ok);
+    CHECK(!parse(first, last, x4::with<x4::contexts::error_handler>(error_handler)[expect_eps_false_rule], unused).ok);
+    CHECK(parse(first, last, x4::with<x4::contexts::error_handler>(error_handler)[eps_trace_rule], unused).ok);
+    CHECK(oss.str().empty());
+}

@@ -84,6 +84,10 @@ void get(context<ID, T, Next> const&&) = delete; // dangling
 template<class ID, class Context>
 using get_context_plain_t = std::remove_cvref_t<decltype(x4::get<ID>(std::declval<Context const&>()))>;
 
+// Unlike `get_context_plain_t`, this keeps the constness of the object `x4::get` returns
+template<class ID, class Context>
+using get_context_t = std::remove_reference_t<decltype(x4::get<ID>(std::declval<Context const&>()))>;
+
 namespace detail {
 
 template<class ID>

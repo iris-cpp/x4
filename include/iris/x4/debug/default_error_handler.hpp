@@ -154,7 +154,14 @@ public:
         }
     }
 
-    void on_skip(skipper_state const state) noexcept
+    template<class Context>
+    void on_skip(
+        It const& /*first*/,
+        It const& /*last*/,
+        Context const& /*ctx*/,
+        skip_origin const /*origin*/,
+        skipper_state const state
+    ) noexcept
     {
         switch (state) {
         case skipper_state::pre_skip:

@@ -56,7 +56,7 @@ struct annotated_rule : detail::annotated_rule_base
     template<std::forward_iterator It, std::sentinel_for<It> Se, class Context, X4Attribute Attr>
         requires
             (iris::contains_single_bit(anno, annotated_rule_kind::annotate_success)) &&
-            has_on_success<get_context_plain_t<contexts::error_handler, Context>, It, Se, Context, Attr>::value
+            has_on_success<get_context_t<contexts::error_handler, Context>, It, Se, Context, Attr>::value
     static constexpr void on_success(It const& first, Se const& last, Context const& ctx, Attr& attr)
     {
         auto&& error_handler = x4::get<contexts::error_handler>(ctx);
@@ -66,7 +66,7 @@ struct annotated_rule : detail::annotated_rule_base
     template<std::forward_iterator It, std::sentinel_for<It> Se, class Context>
         requires
             (iris::contains_single_bit(anno, annotated_rule_kind::annotate_expectation_failure)) &&
-            has_on_expectation_failure<get_context_plain_t<contexts::error_handler, Context>, It, Se, Context>::value
+            has_on_expectation_failure<get_context_t<contexts::error_handler, Context>, It, Se, Context>::value
     static constexpr void on_expectation_failure(It const& first, Se const& last, Context const& ctx, expectation_failure<It> const& failure)
     {
         auto&& error_handler = x4::get<contexts::error_handler>(ctx);
@@ -76,7 +76,7 @@ struct annotated_rule : detail::annotated_rule_base
     template<std::forward_iterator It, std::sentinel_for<It> Se, class Context, X4Attribute Attr>
         requires
             (iris::contains_single_bit(anno, annotated_rule_kind::annotate_trace)) &&
-            has_on_trace<get_context_plain_t<contexts::error_handler, Context>, It, Se, Context, Attr>::value
+            has_on_trace<get_context_t<contexts::error_handler, Context>, It, Se, Context, Attr>::value
     static constexpr void on_trace(
         It const& first, Se const& last, Context const& ctx, Attr& attr,
         std::string_view rule_name,

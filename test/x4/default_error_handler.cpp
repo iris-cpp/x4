@@ -258,4 +258,22 @@ TEST_CASE("trace")
     }
 }
 
+TEST_CASE("trace with const error handler")
+{
+    using It = std::string_view::const_iterator;
+    using error_handler_type = x4::default_error_handler<It>;
+    using ConstContext = x4::context<x4::contexts::error_handler, error_handler_type const, unused_type>;
+
+    // `on_trace` is not const-qualified
+    STATIC_CHECK(std::is_empty_v<x4::detail::scoped_tracer<rules::number_rule_id, It, It, ConstContext, int>>);
+
+    constexpr std::string_view input = "1";
+    std::ostringstream error_out, trace_out;
+    error_handler_type const error_handler{input.begin(), input.end(), &error_out, &trace_out};
+    int number = 0;
+    REQUIRE(x4::parse(input, x4::with<x4::contexts::error_handler>(error_handler)[number_rule], number).completed());
+    CHECK(number == 1);
+    CHECK(trace_out.str().empty());
+}
+
 } // x4_test

@@ -209,24 +209,43 @@ constexpr void builtin_skip_over(It& first, Se const& last) noexcept
     }
 }
 
-} // detail
-
-[[maybe_unused]] inline constexpr detail::to_builtin_fn to_builtin{};
-
-
-// Forward declaration in "skip_over.hpp"
 // Need to sync this implementation with `skip_gen` ("skip.hpp")
-template<std::forward_iterator It, std::sentinel_for<It> Se, class Context>
-    requires has_context_of<Context, contexts::skipper, builtin_skipper_kind>
-constexpr void skip_over(It& first, Se const& last, Context const& ctx) noexcept
+template<std::forward_iterator It, std::sentinel_for<It> Se>
+constexpr void builtin_skip_over(It& first, Se const& last, builtin_skipper_kind const kind) noexcept
 {
-    switch (x4::get<contexts::skipper>(ctx)) {
+    switch (kind) {
     case builtin_skipper_kind::no_skip: return;
     case builtin_skipper_kind::blank: return detail::builtin_skip_over<char_classes::blank_tag>(first, last);
     case builtin_skipper_kind::space: return detail::builtin_skip_over<char_classes::space_tag>(first, last);
     default:
         assert(false && "unsupported builtin skipper type");
         std::unreachable();
+    }
+}
+
+} // detail
+
+[[maybe_unused]] inline constexpr detail::to_builtin_fn to_builtin{};
+
+
+// Forward declaration in "skip_over.hpp"
+template<std::forward_iterator It, std::sentinel_for<It> Se, class Context>
+    requires has_context_of<Context, contexts::skipper, builtin_skipper_kind>
+constexpr void skip_over(It& first, Se const& last, Context const& ctx, [[maybe_unused]] skip_origin const origin)
+{
+    builtin_skipper_kind const kind = x4::get<contexts::skipper>(ctx);
+
+    if constexpr (detail::has_error_handler_and_on_skip<It, Context>) {
+        auto& error_handler = x4::get<contexts::error_handler>(ctx);
+        It const skip_first = first;
+        error_handler.on_skip(skip_first, skip_first, ctx, origin, skipper_state::pre_skip);
+
+        detail::builtin_skip_over(first, last, kind);
+
+        error_handler.on_skip(skip_first, std::as_const(first), ctx, origin, skipper_state::post_skip);
+
+    } else {
+        detail::builtin_skip_over(first, last, kind);
     }
 }
 
