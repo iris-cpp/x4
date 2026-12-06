@@ -71,6 +71,7 @@ x4_define_tests(
     no_case
     no_skip
     omit
+    on_skip
     optional
     parser
     partial_success

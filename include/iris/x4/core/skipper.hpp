@@ -16,6 +16,12 @@ enum class skipper_state : unsigned char
     post_skip,
 };
 
+enum class skip_origin : unsigned char
+{
+    parser,          // pre-skip by a parser that consumes input, or by `lexeme`
+    rule_on_success, // skip by a rule to find the start of the range passed to `on_success`
+};
+
 enum struct builtin_skipper_kind : unsigned char
 {
     no_skip,

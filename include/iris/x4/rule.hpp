@@ -261,7 +261,7 @@ call_rule_definition(
 
         ok = rule_def_parser.parse(first, last, rcontext, attr);
         if (ok) {
-            x4::skip_over(start, first, rcontext);
+            x4::skip_over(start, first, rcontext, skip_origin::rule_on_success);
             RuleID{}.on_success(std::as_const(start), std::as_const(first), rcontext, attr);
 
         } else if constexpr (has_on_expectation_failure<RuleID, It, Se, Context>::value) {
