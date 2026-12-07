@@ -12,7 +12,7 @@
 
 #include <iris/x4/traits/container_traits.hpp>
 
-#include <iris/container_traits.hpp>
+#include <iris/container/access.hpp>
 
 #include <ranges> // IWYU pragma: keep
 #include <utility>

@@ -7,7 +7,7 @@
 #include <iris/x4/core/parser.hpp> // IWYU pragma: export
 #include <iris/x4/core/attribute.hpp>
 
-#include <iris/container_traits.hpp>
+#include <iris/container/access.hpp>
 
 #include <type_traits>
 #include <utility>
