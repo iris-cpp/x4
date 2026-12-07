@@ -24,7 +24,7 @@
 #include <iris/x4/core/unused.hpp>
 #include <iris/x4/core/parser.hpp>
 
-#include <iris/container_traits.hpp>
+#include <iris/container/access.hpp>
 
 #include <concepts>
 #include <iterator>

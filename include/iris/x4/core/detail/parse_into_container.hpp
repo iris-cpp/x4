@@ -24,7 +24,8 @@
 #include <iris/alloy/tuple.hpp>
 #include <iris/rvariant/rvariant.hpp>
 
-#include <iris/container_traits.hpp>
+#include <iris/container/traits.hpp>
+#include <iris/container/access.hpp>
 #include <iris/type_list.hpp>
 
 #include <iterator>

@@ -22,7 +22,7 @@
 #include <iris/x4/core/parser_traits.hpp>
 #include <iris/x4/core/expectation.hpp>
 
-#include <iris/container_traits.hpp>
+#include <iris/container/access.hpp>
 
 #include <iterator>
 #include <type_traits>
