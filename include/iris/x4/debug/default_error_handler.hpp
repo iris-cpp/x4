@@ -18,14 +18,16 @@
 
 #include <iris/colorize_format.hpp>
 
-#include <print>
 #include <concepts>
+#include <format>
 #include <ranges>
 #include <filesystem>
 #include <iterator>
-#include <ostream>
 #include <string>
 #include <string_view>
+#include <utility>
+
+#include <cstddef> // IWYU pragma: keep
 
 namespace iris::x4 {
 
@@ -59,7 +61,7 @@ public:
         return false;
     }
 
-    default_error_handler(It source_first, Se source_last, std::ostream* error_out, std::ostream* trace_out, std::filesystem::path file_path = {})
+    default_error_handler(It source_first, Se source_last, std::string* error_out, std::string* trace_out, std::filesystem::path file_path = {})
         : source_first_(std::move(source_first))
         , source_last_(std::move(source_last))
         , error_out_(error_out)
@@ -71,8 +73,8 @@ public:
     [[nodiscard]] It source_first() const { return source_first_; }
     [[nodiscard]] Se source_last() const { return source_last_; }
 
-    [[nodiscard]] std::ostream* error_out() const noexcept { return error_out_; }
-    [[nodiscard]] std::ostream* trace_out() const noexcept { return trace_out_; }
+    [[nodiscard]] std::string* error_out() const noexcept { return error_out_; }
+    [[nodiscard]] std::string* trace_out() const noexcept { return trace_out_; }
     [[nodiscard]] std::filesystem::path const& file_path() const noexcept { return file_path_; }
 
     //template<class Context, X4Attribute Attr>
@@ -203,28 +205,25 @@ public:
                 iris::unicode::transcode<char>(string_view_type{right_it, line.end()})
             );
         }
-        *error_out_ << "\n";
+        *error_out_ += '\n';
     }
 
 private:
     template<class... Args>
     void print_error(std::string_view fmt_str, Args&&... args) const
     {
-        iris::colorize_format_to(*error_out_, colorize_cfg, fmt_str, std::forward<Args>(args)...);
+        iris::colorize_format_to(std::back_inserter(*error_out_), colorize_cfg, fmt_str, std::forward<Args>(args)...);
     }
 
     template<class... Args>
     void print_trace(std::string_view fmt_str, Args&&... args) const
     {
-        iris::colorize_format_to(*trace_out_, colorize_cfg, fmt_str, std::forward<Args>(args)...);
+        iris::colorize_format_to(std::back_inserter(*trace_out_), colorize_cfg, fmt_str, std::forward<Args>(args)...);
     }
 
-    void print_indent(int n) const
+    void print_indent(int const n) const
     {
-        n *= indent_space_width;
-        for (int i = 0; i != n; ++i) {
-            *trace_out_ << ' ';
-        }
+        trace_out_->append(static_cast<std::size_t>(n * indent_space_width), ' ');
     }
 
     void print_some(char const* tag, It const& first, It const& last) const
@@ -250,7 +249,8 @@ private:
         x4::skip_whitespace_for_print(err_pos, source_last_);
 
         this->print_file_line(x4::calc_line_number(source_first_, err_pos));
-        *error_out_ << error_message << '\n';
+        *error_out_ += error_message;
+        *error_out_ += '\n';
 
         std::ranges::subrange<It> const line{
             x4::fetch_line_start(source_first_, err_pos),
@@ -259,22 +259,22 @@ private:
         this->print_line_highlight(line, err_pos);
     }
 
-    // A template so that `std::print` is instantiated lazily
+    // A template so that `std::format_to` is instantiated lazily
     template<std::integral Line>
     void print_file_line(Line const line) const
     {
         if (!error_out_) return;
 
         if (file_path_.empty()) {
-            std::print(*error_out_, "[in-memory source]({}): ", line);
+            std::format_to(std::back_inserter(*error_out_), "[in-memory source]({}): ", line);
         } else {
-            std::print(*error_out_, "{}({}): ", file_path_.string(), line);
+            std::format_to(std::back_inserter(*error_out_), "{}({}): ", file_path_.string(), line);
         }
     }
 
     It source_first_;
     Se source_last_;
-    std::ostream* error_out_ = nullptr, *trace_out_ = nullptr;
+    std::string* error_out_ = nullptr, *trace_out_ = nullptr;
     std::filesystem::path file_path_;
 
     int tracer_internal_rule_stack_ = 0;

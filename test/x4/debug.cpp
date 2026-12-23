@@ -16,21 +16,15 @@
 #include <iris/x4/operator/sequence.hpp>
 
 #include <iterator>
+#include <print>
 #include <string>
-#include <iostream>
 
 struct my_error_handler
 {
     template<std::forward_iterator It, std::sentinel_for<It> Se, class Exception, class Context>
     void operator()(It const&, Se const& last, Exception const& x, Context const&) const
     {
-        std::cout
-            << "Error! Expecting: "
-            << x.which()
-            << ", got: \""
-            << std::string(x.where(), last)
-            << "\""
-            << std::endl;
+        std::println("Error! Expecting: {}, got: \"{}\"", x.which(), std::string(x.where(), last));
     }
 };
 

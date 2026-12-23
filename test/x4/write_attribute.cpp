@@ -11,8 +11,9 @@
 
 #include <iris/alloy/tuple.hpp>
 #include <iris/alloy/adapt.hpp>
+#include <iris/format.hpp>
 #include <iris/rvariant.hpp>
-#include <iris/rvariant/rvariant_io.hpp>
+#include <iris/rvariant/format.hpp>
 
 #include <iris/x4/core/traits/write_rank.hpp>
 #include <iris/x4/core/detail/parse_into_container.hpp>
@@ -24,6 +25,7 @@
 #include <iris/x4/operator/sequence.hpp>
 
 #include <filesystem>
+#include <format>
 #include <initializer_list>
 #include <map>
 #include <memory>
@@ -223,6 +225,23 @@ struct StringArray : std::vector<string_node>
 {
     using std::vector<string_node>::vector;
 };
+
+// The standard formatter for ranges causes a circular constraint on recursive types.
+template<class Array>
+struct recursive_array_formatter : iris::no_spec_formatter<char>
+{
+    template<class OutIt>
+    static OutIt format(Array const& array, std::basic_format_context<OutIt, char>& ctx)
+    {
+        return std::format_to(ctx.out(), "{}", static_cast<std::vector<typename Array::value_type> const&>(array));
+    }
+};
+
+template<>
+struct std::formatter<IntArray> : recursive_array_formatter<IntArray> {};
+
+template<>
+struct std::formatter<StringArray> : recursive_array_formatter<StringArray> {};
 
 struct X {};
 struct Y {};

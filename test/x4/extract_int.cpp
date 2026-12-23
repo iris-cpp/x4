@@ -11,6 +11,7 @@
 
 #include <iris/x4/numeric/utils/extract_int.hpp>
 
+#include <format>
 #include <limits>
 
 #include <cmath>
@@ -50,17 +51,22 @@ struct custom_int
     bool operator==(custom_int x) const { return value_ == x.value_; }
     bool operator!=(custom_int x) const { return value_ != x.value_; }
 
-    template<class Char, class Traits>
-    friend std::basic_ostream<Char, Traits>&
-    operator<<(std::basic_ostream<Char, Traits>& os, custom_int x) {
-        return os << x.value_;
-    }
+    [[nodiscard]] constexpr int value() const noexcept { return value_; }
 
     static constexpr int max = Max;
     static constexpr int min = Min;
 
 private:
     int value_;
+};
+
+template<int Min, int Max>
+struct std::formatter<custom_int<Min, Max>> : std::formatter<int>
+{
+    auto format(custom_int<Min, Max> const x, auto& ctx) const
+    {
+        return std::formatter<int>::format(x.value(), ctx);
+    }
 };
 
 namespace utils {

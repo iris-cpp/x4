@@ -20,26 +20,26 @@
 
 #include <iterator>
 #include <string>
-#include <sstream>
+#include <string_view>
 
 template<std::forward_iterator It>
 struct test_error_handler
 {
     template<std::sentinel_for<It> Se>
-    test_error_handler(It /*script_first*/, Se /*script_last*/, std::ostream& os)
-        : os_(os)
+    test_error_handler(It /*script_first*/, Se /*script_last*/, std::string& out)
+        : out_(out)
     {}
 
     template<class Context, x4::X4Attribute Attr>
     void on_success(It const& /*first*/, std::sentinel_for<It> auto const& /*last*/, Context const& /*ctx*/, Attr& /*attr*/)
     {
-        os_ << "on_success";
+        out_ += "on_success";
     }
 
     template<class Context>
     void on_expectation_failure(It const& /*first*/, std::sentinel_for<It> auto const& /*last*/, Context const& /*ctx*/, x4::expectation_failure<It> const& /*failure*/)
     {
-        os_ << "on_expectation_failure";
+        out_ += "on_expectation_failure";
     }
 
     template<class Context, x4::X4Attribute Attr>
@@ -53,12 +53,12 @@ struct test_error_handler
     )
     {
         if (state == x4::tracer_state::pre_parse) {
-            os_ << "trace";
+            out_ += "trace";
         }
     }
 
 private:
-    std::ostream& os_;
+    std::string& out_;
 };
 
 using enum x4::annotated_rule_kind;
@@ -105,33 +105,33 @@ TEST_CASE("error_handler")
         auto first = input.begin();
         auto const last = input.end();
 
-        std::ostringstream oss;
-        test_error_handler error_handler{first, last, oss};
+        std::string out;
+        test_error_handler error_handler{first, last, out};
 
         (void)parse(first, last, x4::with<x4::contexts::error_handler>(error_handler)[eps_success_rule], unused);
-        CHECK(oss.str() == "on_success");
+        CHECK(out == "on_success");
     }
     {
         std::string_view const input = "foo";
         auto first = input.begin();
         auto const last = input.end();
 
-        std::ostringstream oss;
-        test_error_handler error_handler{first, last, oss};
+        std::string out;
+        test_error_handler error_handler{first, last, out};
 
         (void)parse(first, last, x4::with<x4::contexts::error_handler>(error_handler)[expect_eps_false_rule], unused);
-        CHECK(oss.str() == "on_expectation_failure");
+        CHECK(out == "on_expectation_failure");
     }
     {
         std::string_view const input = "foo";
         auto first = input.begin();
         auto const last = input.end();
 
-        std::ostringstream oss;
-        test_error_handler error_handler{first, last, oss};
+        std::string out;
+        test_error_handler error_handler{first, last, out};
 
         (void)parse(first, last, x4::with<x4::contexts::error_handler>(error_handler)[eps_trace_rule], unused);
-        CHECK(oss.str() == "trace");
+        CHECK(out == "trace");
     }
 }
 
@@ -153,11 +153,11 @@ TEST_CASE("const error_handler")
     auto first = input.begin();
     auto const last = input.end();
 
-    std::ostringstream oss;
-    test_error_handler const error_handler{first, last, oss};
+    std::string out;
+    test_error_handler const error_handler{first, last, out};
 
     CHECK(parse(first, last, x4::with<x4::contexts::error_handler>(error_handler)[eps_success_rule], unused).ok);
     CHECK(!parse(first, last, x4::with<x4::contexts::error_handler>(error_handler)[expect_eps_false_rule], unused).ok);
     CHECK(parse(first, last, x4::with<x4::contexts::error_handler>(error_handler)[eps_trace_rule], unused).ok);
-    CHECK(oss.str().empty());
+    CHECK(out.empty());
 }
