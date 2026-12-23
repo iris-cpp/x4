@@ -17,7 +17,7 @@
 #include <iris/x4/core/write_attribute.hpp>
 #include <iris/x4/parse.hpp>
 
-#include <catch2/catch_test_macros.hpp>  // IWYU pragma: export
+#include <iris/test/catch2.hpp>  // IWYU pragma: export
 
 #include <iterator>
 #include <string_view>

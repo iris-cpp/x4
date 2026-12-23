@@ -8,21 +8,21 @@
 #include <iris/x4/parse.hpp>
 
 #include <print>
-#include <sstream>
+#include <string>
 
 namespace iris::x4 {
 
 namespace detail {
 
 // Helper for making `std::println` instantiated only when this template is instantiated
-template<class OStream>
-void print_debug_output(OStream const& trace_out, OStream const& error_out, bool const failed)
+template<class String>
+void print_debug_output(String const& trace_out, String const& error_out, bool const failed)
 {
-    if (!trace_out.str().empty()) {
-        std::println("{}", trace_out.str());
+    if (!trace_out.empty()) {
+        std::println("{}", trace_out);
     }
-    if (failed && !error_out.str().empty()) {
-        std::println("{}", error_out.str());
+    if (failed && !error_out.empty()) {
+        std::println("{}", error_out);
     }
 }
 
@@ -37,7 +37,7 @@ struct parse_debug_fn_main
     operator()(R const& range, Parser&& p, ParseAttr& attr)
     {
         auto const& range_ = detail::as_parse_range(range);
-        std::ostringstream error_out, trace_out;
+        std::string error_out, trace_out;
         default_error_handler error_handler{
             std::ranges::begin(range_), std::ranges::end(range_),
             &error_out, &trace_out
@@ -54,7 +54,7 @@ struct parse_debug_fn_main
     operator()(parse_result_for<R>& res, R const& range, Parser&& p, ParseAttr& attr)
     {
         auto const& range_ = detail::as_parse_range(range);
-        std::ostringstream error_out, trace_out;
+        std::string error_out, trace_out;
         default_error_handler error_handler{
             std::ranges::begin(range_), std::ranges::end(range_),
             &error_out, &trace_out
@@ -73,7 +73,7 @@ struct parse_debug_fn_main
     operator()(R const& range, Parser&& p, Skipper const& s, ParseAttr& attr, root_skipper_flag flag = root_skipper_flag::do_post_skip)
     {
         auto const& range_ = detail::as_parse_range(range);
-        std::ostringstream error_out, trace_out;
+        std::string error_out, trace_out;
         default_error_handler error_handler{
             std::ranges::begin(range_), std::ranges::end(range_),
             &error_out, &trace_out
@@ -90,7 +90,7 @@ struct parse_debug_fn_main
     operator()(parse_result_for<R>& res, R const& range, Parser&& p, Skipper const& s, ParseAttr& attr, root_skipper_flag flag = root_skipper_flag::do_post_skip)
     {
         auto const& range_ = detail::as_parse_range(range);
-        std::ostringstream error_out, trace_out;
+        std::string error_out, trace_out;
         default_error_handler error_handler{
             std::ranges::begin(range_), std::ranges::end(range_),
             &error_out, &trace_out
@@ -108,7 +108,7 @@ struct parse_debug_fn_main
     static constexpr parse_result<It, Se>
     operator()(It first, Se last, Parser&& p, ParseAttr& attr)
     {
-        std::ostringstream error_out, trace_out;
+        std::string error_out, trace_out;
         default_error_handler error_handler{
             first, last,
             &error_out, &trace_out
@@ -124,7 +124,7 @@ struct parse_debug_fn_main
     static constexpr void
     operator()(parse_result<It, Se>& res, It first, Se last, Parser&& p, ParseAttr& attr)
     {
-        std::ostringstream error_out, trace_out;
+        std::string error_out, trace_out;
         default_error_handler error_handler{
             first, last,
             &error_out, &trace_out
@@ -142,7 +142,7 @@ struct parse_debug_fn_main
     static constexpr parse_result<It, Se>
     operator()(It first, Se last, Parser&& p, Skipper const& s, ParseAttr& attr, root_skipper_flag flag = root_skipper_flag::do_post_skip)
     {
-        std::ostringstream error_out, trace_out;
+        std::string error_out, trace_out;
         default_error_handler error_handler{
             first, last,
             &error_out, &trace_out
@@ -158,7 +158,7 @@ struct parse_debug_fn_main
     static constexpr void
     operator()(parse_result<It, Se>& res, It first, Se last, Parser&& p, Skipper const& s, ParseAttr& attr, root_skipper_flag flag = root_skipper_flag::do_post_skip)
     {
-        std::ostringstream error_out, trace_out;
+        std::string error_out, trace_out;
         default_error_handler error_handler{
             first, last,
             &error_out, &trace_out

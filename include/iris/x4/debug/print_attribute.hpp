@@ -17,7 +17,7 @@
 #include <iris/x4/core/traits/attribute_category.hpp>
 
 #include <iris/unicode/string.hpp>
-#include <iris/rvariant/rvariant_io.hpp>
+#include <iris/rvariant/format.hpp>
 #include <iris/alloy/utility.hpp>
 
 #include <iris/string.hpp>
@@ -25,12 +25,12 @@
 #include <iris/bits/specialization_of.hpp>
 
 #include <concepts>
-#include <ostream>
 #include <format>
 #include <ranges>
 #include <charconv>
 #include <iterator>
 #include <memory>
+#include <string>
 #include <type_traits>
 
 #include <cstdint>
@@ -123,18 +123,18 @@ void skip_whitespace_for_print(It& it, Se const source_last)
     it = code_point_it.base();
 }
 
-inline void print_chars(std::ostream& os, char32_t const ch)
+inline void print_chars(std::string& out, char32_t const ch)
 {
     // https://en.cppreference.com/w/cpp/utility/format/spec.html#Formatting_escaped_characters_and_strings
 
     switch (ch) {
-    case U'\t': os << "\\t"; return;
-    case U'\n': os << "\\n"; return;
-    case U'\r': os << "\\r"; return;
-    case U'\\': os << "\\"; return;
-    case U' ': os << ' '; return;
+    case U'\t': out += "\\t"; return;
+    case U'\n': out += "\\n"; return;
+    case U'\r': out += "\\r"; return;
+    case U'\\': out += "\\"; return;
+    case U' ': out += ' '; return;
     // fullwidth CJK space; we don't want this to be printed like `\u{3000}`
-    case U'　': os << "　"; return;
+    case U'　': out += "　"; return;
     default: break;
     }
 
@@ -146,44 +146,43 @@ inline void print_chars(std::ostream& os, char32_t const ch)
         char escaped[16]{'\\', 'u', '{'};
         auto const res = std::to_chars(escaped + 3, std::end(escaped) - 1, static_cast<std::int32_t>(ch), 16);
         *res.ptr = '}';
-        os.write(escaped, res.ptr + 1 - escaped);
+        out.append(escaped, res.ptr + 1);
         return;
     }
 
-    iris::unicode::append8(ch, std::ostreambuf_iterator(os));
+    iris::unicode::append8(ch, std::back_inserter(out));
 }
 
 template<std::ranges::forward_range R>
     requires std::same_as<std::ranges::range_value_t<R>, char32_t>
-void print_chars(std::ostream& os, R const& chars)
+void print_chars(std::string& out, R const& chars)
 {
     for (char32_t ch : chars) {
-        x4::print_chars(os, ch);
+        x4::print_chars(out, ch);
     }
 }
 
 template<std::forward_iterator It, std::sentinel_for<It> Se>
-void print_chars(std::ostream& os, It it, Se const se, std::size_t const max_code_points)
+void print_chars(std::string& out, It it, Se const se, std::size_t const max_code_points)
 {
     iris::unicode::code_point_iterator<It> code_point_it{it, it, se};
     iris::unicode::code_point_iterator<It> const code_point_se{se, it, se};
 
     for (std::size_t printed_code_points = 0; printed_code_points < max_code_points && code_point_it != code_point_se; ++printed_code_points, ++code_point_it) {
-        x4::print_chars(os, *code_point_it);
+        x4::print_chars(out, *code_point_it);
     }
 }
 
 // --------------------------------------
 
 template<X4Attribute Attr>
-void print_attribute(std::ostream& os, Attr const& attr_);
+void print_attribute(std::string& out, Attr const& attr_);
 
 namespace detail {
 
-template<class Out>
 struct print_tuple_like
 {
-    print_tuple_like(Out& out)
+    explicit print_tuple_like(std::string& out)
         : out(out)
         , is_first(true)
     {}
@@ -196,19 +195,18 @@ struct print_tuple_like
         if (is_first) {
             is_first = false;
         } else {
-            out << ", ";
+            out += ", ";
         }
         x4::print_attribute(out, val);
     }
 
-    Out& out;  // NOLINT(cppcoreguidelines-avoid-const-or-ref-data-members)
+    std::string& out;  // NOLINT(cppcoreguidelines-avoid-const-or-ref-data-members)
     mutable bool is_first;
 };
 
-template<class Out>
 struct print_visitor
 {
-    explicit print_visitor(Out& out)
+    explicit print_visitor(std::string& out)
         : out(out)
     {}
 
@@ -218,7 +216,7 @@ struct print_visitor
         x4::print_attribute(out, val);
     }
 
-    Out& out;  // NOLINT(cppcoreguidelines-avoid-const-or-ref-data-members)
+    std::string& out;  // NOLINT(cppcoreguidelines-avoid-const-or-ref-data-members)
 };
 
 } // detail
@@ -226,17 +224,17 @@ struct print_visitor
 template<class T>
 struct print_attribute_debug
 {
-    static void call(std::ostream& out, unused_type const&)
+    static void call(std::string& out, unused_type const&)
     {
-        out << "unused";
+        out += "unused";
     }
 
-    static void call(std::ostream& out, unused_container_type const&)
+    static void call(std::string& out, unused_container_type const&)
     {
-        out << "unused_container";
+        out += "unused_container";
     }
 
-    static void call(std::ostream& out, CategorizedAttr<plain_tag> auto const& val)
+    static void call(std::string& out, CategorizedAttr<plain_tag> auto const& val)
     {
         if constexpr (
             std::is_pointer_v<T> ||
@@ -245,79 +243,75 @@ struct print_attribute_debug
         ) {
             auto const* ptr = std::to_address(val);
             if (!ptr) {
-                out << "nullptr";
+                out += "nullptr";
             } else {
                 x4::print_attribute(out, *ptr);
             }
 
         } else if constexpr (iris::StringLike<T>) {
-            out << "\"";
+            out += '"';
             x4::print_chars(out, iris::unicode::transcode_ref<char32_t>(val));
-            out << "\"";
-
-        } else if constexpr (std::formattable<T, char>) {
-            x4::print_chars(out, iris::unicode::transcode<char32_t>(std::format("{}", val)));
+            out += '"';
 
         } else {
-            // TODO: https://github.com/iris-cpp/iris/issues/51
-            //static_assert(iris::req::ADL_ostreamable_v<T>);
-            out << val;
+            static_assert(std::formattable<T, char>, "The attribute must be formattable by `std::format` to be printed.");
+            x4::print_chars(out, iris::unicode::transcode<char32_t>(std::format("{}", val)));
         }
     }
 
     // for tuple-likes
-    static void call(std::ostream& out, CategorizedAttr<tuple_tag> auto const& val)
+    static void call(std::string& out, CategorizedAttr<tuple_tag> auto const& val)
     {
-        out << '<';
-        alloy::for_each(val, detail::print_tuple_like<std::ostream>(out));
-        out << '>';
+        out += '<';
+        alloy::for_each(val, detail::print_tuple_like(out));
+        out += '>';
     }
 
     template<CategorizedAttr<container_tag> T_>
         requires (!std::is_same_v<T_, unused_container_type>)
-    static void call(std::ostream& out, T_ const& val)
+    static void call(std::string& out, T_ const& val)
     {
         if constexpr (iris::StringLike<T_>) {
-            out << "\"";
+            out += '"';
             x4::print_chars(out, iris::unicode::transcode_ref<char32_t>(val));
-            out << "\"";
+            out += '"';
 
         } else {
-            out << '[';
+            out += '[';
             bool is_first = true;
             auto last = std::ranges::end(val);
             for (auto it = std::ranges::begin(val); it != last; ++it) {
                 if (is_first) {
                     is_first = false;
                 } else {
-                    out << ", ";
+                    out += ", ";
                 }
                 x4::print_attribute(out, *it);
             }
-            out << ']';
+            out += ']';
         }
     }
 
     // for variant types
-    static void call(std::ostream& out, CategorizedAttr<variant_tag> auto const& val)
+    static void call(std::string& out, CategorizedAttr<variant_tag> auto const& val)
     {
         iris::visit(detail::print_visitor{out}, val);
     }
 
-    static void call(std::ostream& out, CategorizedAttr<optional_tag> auto const& val)
+    static void call(std::string& out, CategorizedAttr<optional_tag> auto const& val)
     {
         if (val) {
             x4::print_attribute(out, *val);
         } else {
-            out << "[empty]";
+            out += "[empty]";
         }
     }
 };
 
 template<X4Attribute Attr>
-void print_attribute(std::ostream& os, Attr const& attr_)
+void print_attribute(std::string& out, Attr const& attr_)
 {
-    print_attribute_debug<Attr>::call(os, attr_);
+    print_attribute_debug<Attr>::call(out, attr_);
 }
 
 } // iris::x4

@@ -27,7 +27,7 @@
 #include <iris/x4/directive/repeat.hpp>
 
 #include <concepts>
-#include <ostream>
+#include <format>
 #include <vector>
 #include <string>
 #include <utility>
@@ -56,10 +56,14 @@ struct strong_int
     }
 
     bool operator==(strong_int const&) const = default;
+};
 
-    friend std::ostream& operator<<(std::ostream& os, strong_int const& si)
+template<>
+struct std::formatter<strong_int> : std::formatter<int>
+{
+    auto format(strong_int const& si, auto& ctx) const
     {
-        return os << si.value;
+        return std::formatter<int>::format(si.value, ctx);
     }
 };
 

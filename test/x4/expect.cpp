@@ -125,18 +125,6 @@
 // parser = fail, exception = none, expectation_failure = yes
 #define X4_TEST_ATTR_FAILURE(...)      X4_TEST_FAILURE_IMPL_6(!, __VA_ARGS__)
 
-
-// For testers; development QOL purpose only.
-
-#define DEBUG_PRINT(x) \
-    do { \
-        std::cout << "----------------------------------\n"; \
-        std::cout << "which: " << x.which() << "\n"; \
-        std::cout << "where: " << x.where() << "\n"; \
-        std::cout << "----------------------------------\n"; \
-        CHECK(!"remove DEBUG_PRINT before commit!"); \
-    } while (false)
-
 IRIS_X4_DECLARE(unused_rule, unused_type);
 constexpr auto unused_rule_def = x4::eps;
 IRIS_X4_DEFINE(unused_rule);

@@ -32,7 +32,6 @@
 #include <iterator>
 #include <string>
 #include <string_view>
-#include <sstream>
 #include <type_traits>
 
 namespace x4_test {
@@ -51,65 +50,62 @@ TEST_CASE("print_chars")
 
     // full string
     {
-        std::ostringstream oss;
-        x4::print_chars(oss, unicode_model_string.begin(), unicode_model_string.end(), unicode_model_string.size());
-        CHECK(oss.str() == R"(aこれは𩸽だ　サロゲート\tペア\u{1680}入りの魚b)");
+        std::string out;
+        x4::print_chars(out, unicode_model_string.begin(), unicode_model_string.end(), unicode_model_string.size());
+        CHECK(out == R"(aこれは𩸽だ　サロゲート\tペア\u{1680}入りの魚b)");
     }
 
     // partial string
     {
-        std::ostringstream oss;
-        x4::print_chars(oss, unicode_model_string.begin(), unicode_model_string.end(), 0);
-        CHECK(oss.str() == R"()");  // NOLINT(readability-container-size-empty)
+        std::string out;
+        x4::print_chars(out, unicode_model_string.begin(), unicode_model_string.end(), 0);
+        CHECK(out == R"()");  // NOLINT(readability-container-size-empty)
     }
     {
-        std::ostringstream oss;
-        x4::print_chars(oss, unicode_model_string.begin(), unicode_model_string.end(), 1);
-        CHECK(oss.str() == R"(a)");
+        std::string out;
+        x4::print_chars(out, unicode_model_string.begin(), unicode_model_string.end(), 1);
+        CHECK(out == R"(a)");
     }
     {
-        std::ostringstream oss;
-        x4::print_chars(oss, unicode_model_string.begin(), unicode_model_string.end(), 2);
-        CHECK(oss.str() == R"(aこ)");
+        std::string out;
+        x4::print_chars(out, unicode_model_string.begin(), unicode_model_string.end(), 2);
+        CHECK(out == R"(aこ)");
     }
     {
-        std::ostringstream oss;
-        x4::print_chars(oss, unicode_model_string.begin(), unicode_model_string.end(), 4);
-        CHECK(oss.str() == R"(aこれは)");
+        std::string out;
+        x4::print_chars(out, unicode_model_string.begin(), unicode_model_string.end(), 4);
+        CHECK(out == R"(aこれは)");
     }
     {
-        std::ostringstream oss;
-        x4::print_chars(oss, unicode_model_string.begin(), unicode_model_string.end(), 5);
-        CHECK(oss.str() == R"(aこれは𩸽)");
+        std::string out;
+        x4::print_chars(out, unicode_model_string.begin(), unicode_model_string.end(), 5);
+        CHECK(out == R"(aこれは𩸽)");
     }
     {
-        std::ostringstream oss;
-        x4::print_chars(oss, unicode_model_string.begin(), unicode_model_string.end(), 6);
-        CHECK(oss.str() == R"(aこれは𩸽だ)");
+        std::string out;
+        x4::print_chars(out, unicode_model_string.begin(), unicode_model_string.end(), 6);
+        CHECK(out == R"(aこれは𩸽だ)");
     }
     {
-        std::ostringstream oss;
-        x4::print_chars(oss, unicode_model_string.begin(), unicode_model_string.end(), 15);
-        CHECK(oss.str() == R"(aこれは𩸽だ　サロゲート\tペア)");
+        std::string out;
+        x4::print_chars(out, unicode_model_string.begin(), unicode_model_string.end(), 15);
+        CHECK(out == R"(aこれは𩸽だ　サロゲート\tペア)");
     }
     {
-        std::ostringstream oss;
-        x4::print_chars(oss, unicode_model_string.begin(), unicode_model_string.end(), 16);
-        CHECK(oss.str() == R"(aこれは𩸽だ　サロゲート\tペア\u{1680})");
+        std::string out;
+        x4::print_chars(out, unicode_model_string.begin(), unicode_model_string.end(), 16);
+        CHECK(out == R"(aこれは𩸽だ　サロゲート\tペア\u{1680})");
     }
     {
-        std::ostringstream oss;
-        x4::print_chars(oss, unicode_model_string.begin(), unicode_model_string.end(), 17);
-        CHECK(oss.str() == R"(aこれは𩸽だ　サロゲート\tペア\u{1680}入)");
+        std::string out;
+        x4::print_chars(out, unicode_model_string.begin(), unicode_model_string.end(), 17);
+        CHECK(out == R"(aこれは𩸽だ　サロゲート\tペア\u{1680}入)");
     }
 
     {
-        std::ostringstream oss;
-        oss.width(8);
-        oss.fill('*');
-        x4::print_chars(oss, U'\u1680');
-        CHECK(oss.str() == R"(\u{1680})");
-        CHECK(oss.width() == 8);
+        std::string out;
+        x4::print_chars(out, U'\u1680');
+        CHECK(out == R"(\u{1680})");
     }
 }
 
@@ -124,7 +120,7 @@ TEST_CASE("print_line_highlight")
     auto const last = unicode_model_string.end();
 
     {
-        std::ostringstream error_out, trace_out;
+        std::string error_out, trace_out;
         x4::default_error_handler error_handler{first, last, &error_out, &trace_out};
         using error_handler_type = decltype(error_handler);
         std::u32string const u32input = iris::unicode::transcode<char32_t>(unicode_model_string);
@@ -168,10 +164,9 @@ TEST_CASE("print_line_highlight")
                 );
             }
 
-            //std::print("{}", error_out.str());
-            CHECK(left_str + right_str + "\n" == error_out.str());
+            //std::print("{}", error_out);
+            CHECK(left_str + right_str + "\n" == error_out);
 
-            error_out.str({});
             error_out.clear();
         }
     }
@@ -207,7 +202,7 @@ TEST_CASE("trace")
 
     // Rules invoked as the skipper are excluded from the default tracing
     {
-        std::ostringstream error_out, trace_out;
+        std::string error_out, trace_out;
         error_handler_type error_handler{input.begin(), input.end(), &error_out, &trace_out};
         alloy::tuple<int, int> numbers;
         auto const res = x4::parse(
@@ -218,14 +213,14 @@ TEST_CASE("trace")
         );
         REQUIRE(res.completed());
         CHECK(numbers == alloy::tuple<int, int>{1, 2});
-        CHECK(trace_out.str().contains("<number_rule>"));
-        CHECK(!trace_out.str().contains("blank_rule"));
+        CHECK(trace_out.contains("<number_rule>"));
+        CHECK(!trace_out.contains("blank_rule"));
         CHECK(error_handler.is_default_trace_enabled());
     }
 
     // ... unless explicitly annotated, in which case its non-annotated subrules are still excluded
     {
-        std::ostringstream error_out, trace_out;
+        std::string error_out, trace_out;
         error_handler_type error_handler{input.begin(), input.end(), &error_out, &trace_out};
         alloy::tuple<int, int> numbers;
         auto const res = x4::parse(
@@ -235,15 +230,15 @@ TEST_CASE("trace")
             numbers
         );
         REQUIRE(res.completed());
-        CHECK(trace_out.str().contains("<number_rule>"));
-        CHECK(trace_out.str().contains("<traced_blank_rule>"));
-        CHECK(!trace_out.str().contains("blank_in_traced_rule"));
+        CHECK(trace_out.contains("<number_rule>"));
+        CHECK(trace_out.contains("<traced_blank_rule>"));
+        CHECK(!trace_out.contains("blank_in_traced_rule"));
         CHECK(error_handler.is_default_trace_enabled());
     }
 
     // No trace output
     {
-        std::ostringstream error_out;
+        std::string error_out;
         error_handler_type error_handler{input.begin(), input.end(), &error_out, nullptr};
         CHECK(!error_handler.is_default_trace_enabled());
         alloy::tuple<int, int> numbers;
@@ -268,12 +263,12 @@ TEST_CASE("trace with const error handler")
     STATIC_CHECK(std::is_empty_v<x4::detail::scoped_tracer<rules::number_rule_id, It, It, ConstContext, int>>);
 
     constexpr std::string_view input = "1";
-    std::ostringstream error_out, trace_out;
+    std::string error_out, trace_out;
     error_handler_type const error_handler{input.begin(), input.end(), &error_out, &trace_out};
     int number = 0;
     REQUIRE(x4::parse(input, x4::with<x4::contexts::error_handler>(error_handler)[number_rule], number).completed());
     CHECK(number == 1);
-    CHECK(trace_out.str().empty());
+    CHECK(trace_out.empty());
 }
 
 } // x4_test
